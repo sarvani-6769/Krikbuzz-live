@@ -1,0 +1,85 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { authApi } from "../services/api";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem("krikbuzz_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [token, setToken] = useState(() => localStorage.getItem("krikbuzz_token") || null);
+  const [loading, setLoading] = useState(Boolean(token));
+
+  const logout = useCallback(() => {
+    localStorage.removeItem("krikbuzz_token");
+    localStorage.removeItem("krikbuzz_user");
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    authApi
+      .me()
+      .then((res) => {
+        if (!active) return;
+        setUser(res.data.user);
+        localStorage.setItem("krikbuzz_user", JSON.stringify(res.data.user));
+      })
+      .catch(() => {
+        if (active) logout();
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, logout]);
+
+  const saveSession = useCallback((newToken, newUser) => {
+    localStorage.setItem("krikbuzz_token", newToken);
+    localStorage.setItem("krikbuzz_user", JSON.stringify(newUser));
+    setToken(newToken);
+    setUser(newUser);
+  }, []);
+
+  const login = useCallback(
+    async (email, password) => {
+      const res = await authApi.login({ email, password });
+      saveSession(res.data.token, res.data.user);
+      return res.data.user;
+    },
+    [saveSession]
+  );
+
+  const signup = useCallback(
+    async (name, email, password, confirm_password) => {
+      const res = await authApi.signup({ name, email, password, confirm_password });
+      saveSession(res.data.token, res.data.user);
+      return res.data.user;
+    },
+    [saveSession]
+  );
+
+  return (
+    <AuthContext.Provider value={{ user, token, loading, login, signup, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}

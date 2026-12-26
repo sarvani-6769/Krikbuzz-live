@@ -1,0 +1,135 @@
+"""Krikbuzz Live Flask + Flask-SocketIO + Native WebSocket (/ws) application entrypoint."""
+
+import logging
+import os
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager
+from flask_sock import Sock
+
+from config import Config
+from database import ScopedSession, init_engine
+from routes.ai import ai_bp
+from routes.auth import auth_bp
+from routes.chat import chat_bp
+from routes.matches import matches_bp
+from routes.predictions import predictions_bp
+from seed import seed_database
+from services.simulator import simulator
+from services.websocket import (
+    handle_native_websocket,
+    register_socketio_handlers,
+    socketio,
+)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+def create_app(
+    database_url: str | None = None,
+    start_simulator: bool | None = None,
+    testing: bool = False,
+) -> Flask:
+    app = Flask(__name__)
+    app.config.from_object(Config)
+    app.config["TESTING"] = testing
+    app.config["SOCK_SERVER_OPTIONS"] = {
+        "ping_interval": 25,
+        "cors_allowed_origins": "*",
+    }
+
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": "*"}},
+        supports_credentials=True,
+    )
+
+    JWTManager(app)
+
+    # Initialize DB & seed demo match + accounts
+    db_url = database_url or Config.DATABASE_URL
+    init_engine(db_url)
+    seed_database()
+
+    # Register blueprints
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(matches_bp)
+    app.register_blueprint(predictions_bp)
+    app.register_blueprint(chat_bp)
+    app.register_blueprint(ai_bp)
+
+    # Health API (strict contract)
+    @app.get("/api/health")
+    def health():
+        return jsonify({"status": "ok"}), 200
+
+    # Global error handlers for clean JSON responses
+    @app.errorhandler(404)
+    def not_found(_err):
+        return jsonify({"error": "Resource not found."}), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(_err):
+        return jsonify({"error": "Method not allowed."}), 405
+
+    @app.errorhandler(500)
+    def internal_error(_err):
+        return jsonify({"error": "Internal server error."}), 500
+
+    @app.teardown_appcontext
+    def remove_session(_exc=None):
+        if ScopedSession is not None:
+            ScopedSession.remove()
+
+    # Bind Flask-SocketIO (used by React Socket.IO client)
+    socketio.init_app(app, cors_allowed_origins="*")
+    register_socketio_handlers()
+
+    # Bind native WebSocket endpoint: /ws?matchId=:id&since=:seq
+    sock = Sock(app)
+
+    @sock.route("/ws")
+    def ws_match_stream(ws):
+        match_id = str(
+            request.args.get("matchId") or request.args.get("match_id") or Config.DEMO_MATCH_ID
+        ).strip()
+        since_raw = request.args.get("since", "0")
+        try:
+            since_seq = int(since_raw)
+        except (TypeError, ValueError):
+            since_seq = 0
+        handle_native_websocket(ws, match_id, since_seq)
+
+    # Auto-start continuous demo simulator without duplicate processes
+    should_start = Config.SIMULATOR_AUTO_START if start_simulator is None else start_simulator
+    if should_start and not testing:
+        if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+            simulator.start()
+
+    logger.info(
+        "Krikbuzz Live initialized (db=%s, ai_provider=%s, auto_sim=%s)",
+        db_url.split("://")[0],
+        Config.AI_PROVIDER,
+        should_start,
+    )
+    return app
+
+
+app = None
+
+
+if __name__ == "__main__":
+    app = create_app(start_simulator=Config.SIMULATOR_AUTO_START)
+    port = int(os.getenv("PORT", "5000"))
+    socketio.run(
+        app,
+        host="0.0.0.0",
+        port=port,
+        debug=False,
+        use_reloader=False,
+        allow_unsafe_werkzeug=True,
+    )
