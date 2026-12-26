@@ -60,17 +60,17 @@ def broadcast_event(match_id: str, payload: dict) -> None:
     try:
         room = f"match:{match_id}"
         if event_type == "ball":
-            socketio.emit("ball", payload, room=room)
+            socketio.emit("ball", payload, to=room)
         elif event_type == "chat":
-            socketio.emit("chat", payload, room=room)
+            socketio.emit("chat", payload, to=room)
         elif event_type == "leaderboard":
-            socketio.emit("leaderboard", payload, room=room)
+            socketio.emit("leaderboard", payload, to=room)
         elif event_type == "commentary_update":
-            socketio.emit("commentary_update", payload, room=room)
+            socketio.emit("commentary_update", payload, to=room)
         elif event_type == "match_status":
-            socketio.emit("match_status", payload, room=room)
+            socketio.emit("match_status", payload, to=room)
         else:
-            socketio.emit(event_type, payload, room=room)
+            socketio.emit(event_type, payload, to=room)
     except Exception as exc:
         logger.warning("SocketIO emit failed for %s: %s", event_type, exc)
 
