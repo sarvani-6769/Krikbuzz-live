@@ -357,7 +357,11 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                 <span className={`conn-pill ${connectionState}`}>
                   <span className="pulse-dot" />
-                  {connectionState === "live" ? "Live Match" : connectionState}
+                  {connectionState === "live"
+                    ? "Live Match"
+                    : connectionState === "offline"
+                    ? "Disconnected"
+                    : "Connecting"}
                 </span>
                 <span style={{ fontSize: "0.76rem", color: "#94a3b8" }}>
                   ID: <strong style={{ color: "#e2e8f0" }}>{liveMatch?.id || "demo"}</strong>
@@ -445,9 +449,9 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
                 </>
               ) : (
                 <div className="empty-state" style={{ padding: "24px 10px" }}>
-                  <p style={{ color: liveError ? "#fca5a5" : undefined, marginBottom: 0 }}>
+                  <div className="alert alert-error" style={{ textAlign: "left", marginBottom: 0 }}>
                     {liveError || "Live match stream is currently unavailable."}
-                  </p>
+                  </div>
                 </div>
               )}
             </div>

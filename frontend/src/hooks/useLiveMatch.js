@@ -2,6 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { DEMO_MATCH_ID, SOCKET_URL, matchApi } from "../services/api";
 
+function isValidMatchPayload(data) {
+  return (
+    data !== null &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    typeof data.id === "string" &&
+    typeof data.team_one === "string" &&
+    typeof data.team_two === "string" &&
+    typeof data.runs === "number"
+  );
+}
+
+const MISCONFIG_ERROR =
+  "Backend API is not connected: received HTML instead of match JSON. Set VITE_API_BASE_URL and VITE_SOCKET_URL in Vercel to your deployed Flask backend URL (e.g. Render), then redeploy.";
+
 /**
  * Connects to the backend via Socket.IO with automatic reconnection replay
  * using the last seen ball sequence number (zero duplicates, zero lost balls).
@@ -47,8 +62,16 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
         const res = await matchApi.get(matchId);
         if (!active) return;
         const data = res.data;
+        if (!isValidMatchPayload(data)) {
+          setMatch(null);
+          setBalls([]);
+          setConnectionState("offline");
+          setError(MISCONFIG_ERROR);
+          return;
+        }
         setMatch(data);
-        const initialBalls = data.recent_balls || [];
+        setError(null);
+        const initialBalls = Array.isArray(data.recent_balls) ? data.recent_balls : [];
         initialBalls.forEach((b) => {
           seenSeqsRef.current.add(b.seq);
           if (b.seq > lastSeqRef.current) lastSeqRef.current = b.seq;
@@ -59,7 +82,12 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
         setBalls(initialBalls);
       } catch (err) {
         if (!active) return;
-        setError(err?.response?.data?.error || "Unable to connect to Krikbuzz Live server.");
+        setMatch(null);
+        setConnectionState("offline");
+        setError(
+          err?.response?.data?.error ||
+            "Unable to reach the Krikbuzz Live backend API. Make sure the Flask backend is deployed and running."
+        );
       } finally {
         if (active) setLoading(false);
       }
@@ -84,26 +112,32 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
     // Safety-net replay poller: only kicks in while Socket.IO is not connected,
     // so live matches still update smoothly behind strict proxies or during cold starts.
     let socketConnected = false;
+    let connectFailures = 0;
     const fallbackTimer = setInterval(async () => {
       if (!active || socketConnected) return;
       try {
         const res = await matchApi.get(matchId);
         if (!active) return;
-        if (res.data && res.data.id) {
+        if (isValidMatchPayload(res.data)) {
           setMatch(res.data);
           setError(null);
-          const recent = res.data.recent_balls || [];
+          const recent = Array.isArray(res.data.recent_balls) ? res.data.recent_balls : [];
           recent.forEach(mergeBall);
           setConnectionState("live");
+        } else {
+          setMatch(null);
+          setError(MISCONFIG_ERROR);
+          setConnectionState("offline");
         }
       } catch {
         if (!active || socketConnected) return;
-        setConnectionState("connecting");
+        setConnectionState("offline");
       }
     }, 3000);
 
     socket.on("connect", () => {
       socketConnected = true;
+      connectFailures = 0;
       setConnectionState("live");
       setError(null);
       socket.emit("join_match", { matchId, since: lastSeqRef.current });
@@ -116,7 +150,8 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
 
     socket.on("connect_error", () => {
       socketConnected = false;
-      setConnectionState((prev) => (prev === "live" ? prev : "connecting"));
+      connectFailures += 1;
+      setConnectionState(connectFailures >= 2 ? "offline" : "connecting");
     });
 
     socket.on("replay_balls", (payload) => {
@@ -125,7 +160,7 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
       // Refresh full snapshot after replay so scoreboard stays exact
       matchApi
         .get(matchId)
-        .then((res) => active && setMatch(res.data))
+        .then((res) => active && isValidMatchPayload(res.data) && setMatch(res.data))
         .catch(() => {});
     });
 
@@ -174,7 +209,14 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
   const refreshMatch = async () => {
     try {
       const res = await matchApi.get(matchId);
-      setMatch(res.data);
+      if (isValidMatchPayload(res.data)) {
+        setMatch(res.data);
+        setError(null);
+      } else {
+        setMatch(null);
+        setConnectionState("offline");
+        setError(MISCONFIG_ERROR);
+      }
     } catch {
       // ignore transient error
     }
