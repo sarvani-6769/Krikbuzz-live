@@ -135,13 +135,15 @@ class MatchSimulator:
             return False
 
     def is_running(self) -> bool:
-        with self._lock:
-            return (
-                self._thread is not None
-                and self._thread.is_alive()
-                and not self._stop_event.is_set()
-                and not self._paused
-            )
+        # Lock-free read so HTTP endpoints (/api/matches/demo, /api/admin/overview)
+        # can NEVER block behind an active simulator tick or Socket.IO broadcast.
+        thread = self._thread
+        return (
+            thread is not None
+            and thread.is_alive()
+            and not self._stop_event.is_set()
+            and not self._paused
+        )
 
     def start(self, interval: float | None = None, use_file_lock: bool = True) -> bool:
         with self._lock:
@@ -228,14 +230,14 @@ class MatchSimulator:
         Generate, persist, score (on over completion), and broadcast ONE delivery.
         Thread-safe and transaction-safe.
         """
-        with self._lock:
-            scored_events = []
-            leaderboard_rows = None
-            ball_payload = None
-            ball_id = None
-            status_changed = False
-            snapshot = None
+        scored_events = []
+        leaderboard_rows = None
+        ball_payload = None
+        ball_id = None
+        status_changed = False
+        snapshot = None
 
+        with self._lock:
             with session_scope() as session:
                 match = session.get(Match, match_id)
                 if match is None:
@@ -416,36 +418,36 @@ class MatchSimulator:
                 ball_payload = new_ball.to_dict()
                 ball_payload["scoreboard"] = snapshot
 
-            # Broadcast AFTER DB commit so every subscriber sees persisted data
-            broadcast_event(match_id, ball_payload)
-            record_event(
-                "commentary",
-                f"Seq #{ball_payload['seq']} ({ball_payload['over']}.{ball_payload['ball']}): {ball_payload['commentary'][:90]}",
-                source="fallback",
+        # Broadcast OUTSIDE self._lock so network/Socket.IO I/O can never block the lock
+        broadcast_event(match_id, ball_payload)
+        record_event(
+            "commentary",
+            f"Seq #{ball_payload['seq']} ({ball_payload['over']}.{ball_payload['ball']}): {ball_payload['commentary'][:90]}",
+            source="fallback",
+        )
+
+        if leaderboard_rows is not None:
+            broadcast_event(
+                match_id,
+                {
+                    "type": "leaderboard",
+                    "matchId": match_id,
+                    "leaderboard": leaderboard_rows,
+                    "scored_over": scored_events,
+                },
             )
 
-            if leaderboard_rows is not None:
-                broadcast_event(
-                    match_id,
-                    {
-                        "type": "leaderboard",
-                        "matchId": match_id,
-                        "leaderboard": leaderboard_rows,
-                        "scored_over": scored_events,
-                    },
-                )
+        if status_changed and snapshot is not None:
+            broadcast_event(
+                match_id,
+                {"type": "match_status", "matchId": match_id, "scoreboard": snapshot},
+            )
 
-            if status_changed and snapshot is not None:
-                broadcast_event(
-                    match_id,
-                    {"type": "match_status", "matchId": match_id, "scoreboard": snapshot},
-                )
+        # Optional non-blocking LLM commentary enhancement
+        if is_llm_configured() and ball_id is not None:
+            _enhance_commentary_async(ball_id, match_id, ball_payload)
 
-            # Optional non-blocking LLM commentary enhancement
-            if is_llm_configured() and ball_id is not None:
-                _enhance_commentary_async(ball_id, match_id, ball_payload)
-
-            return ball_payload
+        return ball_payload
 
 
 simulator = MatchSimulator()
