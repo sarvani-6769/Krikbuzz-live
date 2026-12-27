@@ -9,14 +9,23 @@ load_dotenv(BASE_DIR / ".env")
 load_dotenv(BASE_DIR.parent / ".env")
 
 
+def _is_loopback_host(host: str) -> bool:
+    return host.strip().lower() in ("127.0.0.1", "localhost", "::1", "0.0.0.0")
+
+
 def _build_database_url() -> str:
+    on_render = os.getenv("RENDER", "").lower() in ("1", "true", "yes")
     explicit = os.getenv("DATABASE_URL", "").strip()
     if explicit:
         # Normalize MySQL driver prefixes for PyMySQL
         if explicit.startswith("mysql://"):
-            return explicit.replace("mysql://", "mysql+pymysql://", 1)
-        if explicit.startswith("mysql+mysqlconnector://"):
-            return explicit.replace("mysql+mysqlconnector://", "mysql+pymysql://", 1)
+            explicit = explicit.replace("mysql://", "mysql+pymysql://", 1)
+        elif explicit.startswith("mysql+mysqlconnector://"):
+            explicit = explicit.replace("mysql+mysqlconnector://", "mysql+pymysql://", 1)
+        # Never crash Render trying to reach a laptop's loopback MySQL
+        if on_render and ("@127.0.0.1" in explicit or "@localhost" in explicit):
+            local_sqlite = BASE_DIR / "krikbuzz_local.db"
+            return f"sqlite:///{local_sqlite.as_posix()}"
         return explicit
 
     db_user = os.getenv("DB_USER", "").strip()
@@ -25,11 +34,11 @@ def _build_database_url() -> str:
     db_port = os.getenv("DB_PORT", "3306").strip()
     db_name = os.getenv("DB_NAME", "krikbuzz_live").strip()
 
-    if db_user and db_password:
+    if db_user and db_password and not (on_render and _is_loopback_host(db_host)):
         encoded_pw = quote_plus(db_password)
         return f"mysql+pymysql://{db_user}:{encoded_pw}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
 
-    # Safe local fallback for automated tests / environments without MySQL password configured
+    # Safe local / cloud-bootstrap fallback when no reachable MySQL host is configured
     local_sqlite = BASE_DIR / "krikbuzz_local.db"
     return f"sqlite:///{local_sqlite.as_posix()}"
 
