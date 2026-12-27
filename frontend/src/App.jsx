@@ -15,7 +15,7 @@ import {
 import Navbar from "./components/Navbar";
 import PortalLayout from "./components/PortalLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
 import { useLiveMatch } from "./hooks/useLiveMatch";
 import AdminDashboard from "./pages/AdminDashboard";
 import AIMonitoringPage from "./pages/admin/AIMonitoringPage";
@@ -29,6 +29,7 @@ import ChatPage from "./pages/ChatPage";
 import AvailableMatchesPage from "./pages/fan/AvailableMatchesPage";
 import CommentaryPage from "./pages/fan/CommentaryPage";
 import FanDashboard from "./pages/fan/FanDashboard";
+import LandingPage from "./pages/LandingPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import LiveDashboard from "./pages/LiveDashboard";
 import LoginPage from "./pages/LoginPage";
@@ -74,33 +75,6 @@ function PublicLayout({ connectionState }) {
   );
 }
 
-function HomeRoute({ match, balls, loading, error, refreshMatch }) {
-  const { user, loading: authLoading } = useAuth();
-  if (authLoading) {
-    return (
-      <div className="loading-state card">
-        <div className="spinner" />
-        <p>Loading Krikbuzz Live...</p>
-      </div>
-    );
-  }
-  if (user?.role === "admin") {
-    return <Navigate to="/admin/dashboard" replace />;
-  }
-  if (user?.role === "fan") {
-    return <Navigate to="/fan/dashboard" replace />;
-  }
-  return (
-    <LiveDashboard
-      match={match}
-      balls={balls}
-      loading={loading}
-      error={error}
-      refreshMatch={refreshMatch}
-    />
-  );
-}
-
 function AppContent() {
   const {
     match,
@@ -116,12 +90,25 @@ function AppContent() {
 
   return (
     <Routes>
+      {/* Standalone Main Entrance Landing Page */}
+      <Route
+        path="/"
+        element={
+          <LandingPage
+            liveMatch={match}
+            balls={balls}
+            connectionState={connectionState}
+            loading={loading}
+          />
+        }
+      />
+
       {/* Public & Shared Auth Shell */}
       <Route element={<PublicLayout connectionState={connectionState} />}>
         <Route
-          path="/"
+          path="/live"
           element={
-            <HomeRoute
+            <LiveDashboard
               match={match}
               balls={balls}
               loading={loading}
