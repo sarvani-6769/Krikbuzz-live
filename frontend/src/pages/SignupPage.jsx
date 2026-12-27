@@ -38,7 +38,7 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       await signup(name.trim(), email.trim(), password, confirmPassword);
-      navigate("/");
+      navigate("/fan/dashboard", { replace: true });
     } catch (err) {
       if (err?.response?.data?.error) {
         setError(err.response.data.error);

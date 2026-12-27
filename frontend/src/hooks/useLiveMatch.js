@@ -121,6 +121,11 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
       });
     });
 
+    socket.on("chat_deleted", (payload) => {
+      if (!payload?.id) return;
+      setChatMessages((prev) => prev.filter((m) => m.id !== payload.id));
+    });
+
     socket.on("leaderboard", (payload) => {
       if (Array.isArray(payload?.leaderboard)) {
         setLeaderboard(payload.leaderboard);

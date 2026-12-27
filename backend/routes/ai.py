@@ -5,6 +5,7 @@ from database import session_scope
 from models import Match
 from services.match_qa import answer_match_question
 from services.match_state import get_match_snapshot
+from services.telemetry import record_event
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/matches")
 
@@ -26,4 +27,5 @@ def ask_match(match_id: str):
         snapshot = get_match_snapshot(session, match, recent_limit=15)
 
     answer, source = answer_match_question(question, snapshot)
+    record_event("ask", f"Q: {question[:70]}", source=source)
     return jsonify({"answer": answer, "source": source}), 200

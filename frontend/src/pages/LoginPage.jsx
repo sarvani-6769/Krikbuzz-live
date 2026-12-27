@@ -23,9 +23,9 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(email.trim(), password);
       if (loggedInUser?.role === "admin") {
-        navigate("/admin");
+        navigate("/admin/dashboard", { replace: true });
       } else {
-        navigate("/");
+        navigate("/fan/dashboard", { replace: true });
       }
     } catch (err) {
       if (err?.response?.data?.error) {

@@ -141,8 +141,8 @@ export default function AdminDashboard({ liveMatch, refreshMatch }) {
           <button type="button" className="btn btn-ghost btn-sm" onClick={loadOverview} disabled={loading}>
             <RefreshCw size={14} /> Refresh
           </button>
-          <Link to="/" className="btn btn-primary btn-sm">
-            <Activity size={14} /> View Live Match
+          <Link to="/admin/simulator" className="btn btn-primary btn-sm">
+            <Activity size={14} /> Simulator Monitor
           </Link>
         </div>
       </div>

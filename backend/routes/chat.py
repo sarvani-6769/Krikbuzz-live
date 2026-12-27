@@ -11,6 +11,7 @@ from database import session_scope
 from models import ChatMessage, Match, User
 from routes.auth import role_required
 from services.moderation import moderate_message
+from services.telemetry import record_event
 from services.websocket import broadcast_event
 
 chat_bp = Blueprint("chat", __name__, url_prefix="/api/matches")
@@ -102,6 +103,12 @@ def post_chat_message(match_id: str):
 
     # Moderation check BEFORE persisting or broadcasting
     is_allowed, reason, provider = moderate_message(text)
+    record_event(
+        "moderation",
+        f"{'Allowed' if is_allowed else 'Blocked'}: {reason if not is_allowed else text[:80]}",
+        source=provider,
+        blocked=not is_allowed,
+    )
     if not is_allowed:
         return (
             jsonify(

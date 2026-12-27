@@ -214,11 +214,11 @@ export default function LiveDashboard({ match, balls, loading, error, refreshMat
               Live Ball-by-Ball Commentary
             </span>
             <div style={{ display: "flex", gap: 8 }}>
-              <Link to="/predictions" className="btn btn-primary btn-sm">
+              <Link to={user?.role === "fan" ? "/fan/predictions" : "/login"} className="btn btn-primary btn-sm">
                 <Target size={14} /> Predict Over{" "}
                 {match.next_predictable_over || "-"}
               </Link>
-              <Link to="/ask" className="btn btn-ghost btn-sm">
+              <Link to={user?.role === "fan" ? "/fan/ai" : "/ask"} className="btn btn-ghost btn-sm">
                 <Bot size={14} /> Ask AI
               </Link>
             </div>

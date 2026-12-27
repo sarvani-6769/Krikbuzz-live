@@ -27,6 +27,7 @@ export const authApi = {
   signup: (payload) => api.post("/api/auth/signup", payload),
   login: (payload) => api.post("/api/auth/login", payload),
   me: () => api.get("/api/auth/me"),
+  updateProfile: (payload) => api.put("/api/auth/profile", payload),
 };
 
 export const matchApi = {
@@ -61,6 +62,18 @@ export const aiApi = {
 
 export const adminApi = {
   overview: () => api.get("/api/admin/overview"),
+  listMatches: () => api.get("/api/admin/matches"),
+  createMatch: (payload) => api.post("/api/admin/matches", payload),
+  updateMatch: (matchId, payload) => api.patch(`/api/admin/matches/${matchId}`, payload),
+  listUsers: () => api.get("/api/admin/users"),
+  updateUserRole: (userId, role) =>
+    api.patch(`/api/admin/users/${userId}/role`, { role }),
+  listChat: (matchId) =>
+    api.get("/api/admin/chat", { params: matchId ? { matchId } : {} }),
+  deleteChat: (msgId) => api.delete(`/api/admin/chat/${msgId}`),
+  testModeration: (text) => api.post("/api/admin/moderation/test", { text }),
+  listPredictions: () => api.get("/api/admin/predictions"),
+  aiStatus: () => api.get("/api/admin/ai/status"),
 };
 
 export default api;

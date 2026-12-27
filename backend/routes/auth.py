@@ -8,10 +8,10 @@ from flask_jwt_extended import (
     get_jwt_identity,
     verify_jwt_in_request,
 )
-from sqlalchemy import select
+from sqlalchemy import func, select
 from werkzeug.security import check_password_hash, generate_password_hash
 from database import session_scope
-from models import User
+from models import ChatMessage, Leaderboard, Prediction, User
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -125,5 +125,62 @@ def login():
 @auth_bp.get("/me")
 @role_required("fan", "admin")
 def me():
-    user = get_current_user_from_db()
-    return jsonify({"user": user}), 200
+    uid = int(get_jwt_identity())
+    with session_scope() as session:
+        user = session.get(User, uid)
+        if user is None:
+            return jsonify({"error": "Authenticated user not found."}), 404
+        user_dict = user.to_dict()
+        pred_count = int(
+            session.execute(
+                select(func.count(Prediction.id)).where(Prediction.user_id == uid)
+            ).scalar_one()
+            or 0
+        )
+        chat_count = int(
+            session.execute(
+                select(func.count(ChatMessage.id)).where(ChatMessage.user_id == uid)
+            ).scalar_one()
+            or 0
+        )
+        points = int(
+            session.execute(
+                select(func.coalesce(func.sum(Leaderboard.total_points), 0)).where(
+                    Leaderboard.user_id == uid
+                )
+            ).scalar_one()
+            or 0
+        )
+        correct = int(
+            session.execute(
+                select(func.coalesce(func.sum(Leaderboard.correct_predictions), 0)).where(
+                    Leaderboard.user_id == uid
+                )
+            ).scalar_one()
+            or 0
+        )
+        user_dict["stats"] = {
+            "predictions": pred_count,
+            "chat_messages": chat_count,
+            "total_points": points,
+            "correct_predictions": correct,
+        }
+    return jsonify({"user": user_dict}), 200
+
+
+@auth_bp.put("/profile")
+@role_required("fan", "admin")
+def update_profile():
+    uid = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+    new_name = str(data.get("name", "")).strip()
+    if len(new_name) < 2 or len(new_name) > 120:
+        return jsonify({"error": "Full name must be between 2 and 120 characters."}), 400
+    with session_scope() as session:
+        user = session.get(User, uid)
+        if user is None:
+            return jsonify({"error": "User not found."}), 404
+        user.name = new_name
+        session.flush()
+        user_dict = user.to_dict()
+    return jsonify({"user": user_dict}), 200

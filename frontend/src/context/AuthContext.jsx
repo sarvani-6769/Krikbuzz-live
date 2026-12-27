@@ -71,8 +71,26 @@ export function AuthProvider({ children }) {
     [saveSession]
   );
 
+  const refreshUser = useCallback(async () => {
+    if (!token) return null;
+    const res = await authApi.me();
+    setUser(res.data.user);
+    localStorage.setItem("krikbuzz_user", JSON.stringify(res.data.user));
+    return res.data.user;
+  }, [token]);
+
+  const updateProfile = useCallback(async (name) => {
+    const res = await authApi.updateProfile({ name });
+    const updated = { ...user, ...res.data.user };
+    setUser(updated);
+    localStorage.setItem("krikbuzz_user", JSON.stringify(updated));
+    return updated;
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, login, signup, logout, refreshUser, updateProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );

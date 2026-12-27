@@ -14,6 +14,7 @@ from services.ai_client import is_llm_configured
 from services.commentary import generate_ai_commentary, generate_fallback_commentary
 from services.match_state import get_match_snapshot
 from services.scoring import get_leaderboard_rows, score_over_predictions
+from services.telemetry import record_event
 from services.websocket import broadcast_event
 
 logger = logging.getLogger(__name__)
@@ -417,6 +418,11 @@ class MatchSimulator:
 
             # Broadcast AFTER DB commit so every subscriber sees persisted data
             broadcast_event(match_id, ball_payload)
+            record_event(
+                "commentary",
+                f"Seq #{ball_payload['seq']} ({ball_payload['over']}.{ball_payload['ball']}): {ball_payload['commentary'][:90]}",
+                source="fallback",
+            )
 
             if leaderboard_rows is not None:
                 broadcast_event(
