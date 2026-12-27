@@ -86,13 +86,13 @@ export function AuthProvider({ children }) {
   const signup = useCallback(
     async (name, email, password, confirm_password) => {
       const res = await authApi.signup({ name, email, password, confirm_password });
-      if (!res.data?.token || !res.data?.user) {
+      if (!res.data?.user) {
         throw new Error("Invalid response from signup server.");
       }
-      saveSession(res.data.token, res.data.user);
+      // Do not auto-login after signup; users must sign in on /login first
       return res.data.user;
     },
-    [saveSession]
+    []
   );
 
   const refreshUser = useCallback(async () => {

@@ -46,7 +46,13 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       await signup(name.trim(), email.trim(), password, confirmPassword);
-      navigate("/fan/dashboard", { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: {
+          signupSuccess: "Account created successfully! Please sign in to continue.",
+          email: email.trim().toLowerCase(),
+        },
+      });
     } catch (err) {
       if (err?.response?.data?.error) {
         setError(err.response.data.error);
