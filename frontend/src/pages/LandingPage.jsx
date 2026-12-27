@@ -106,9 +106,10 @@ function initials(name = "") {
     .toUpperCase();
 }
 
-export default function LandingPage({ liveMatch, balls, connectionState, loading }) {
+export default function LandingPage({ liveMatch, balls, connectionState, loading, liveError }) {
   const { user } = useAuth();
   const [matches, setMatches] = useState([]);
+  const [matchesLoading, setMatchesLoading] = useState(true);
   const [matchesError, setMatchesError] = useState("");
   const [activeSection, setActiveSection] = useState("hero");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -118,10 +119,26 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
     matchApi
       .list()
       .then((res) => {
-        if (active) setMatches(res.data.matches || []);
+        if (!active) return;
+        if (!Array.isArray(res.data?.matches)) {
+          setMatchesError(
+            "Invalid API response from /api/matches. Verify VITE_API_BASE_URL points to your deployed Flask backend."
+          );
+          setMatches([]);
+          return;
+        }
+        setMatchesError("");
+        setMatches(res.data.matches);
       })
-      .catch(() => {
-        if (active) setMatchesError("Unable to load match list right now.");
+      .catch((err) => {
+        if (!active) return;
+        setMatchesError(
+          err?.response?.data?.error ||
+            "Unable to load live matches from the backend API. Please verify the backend is live and VITE_API_BASE_URL is configured."
+        );
+      })
+      .finally(() => {
+        if (active) setMatchesLoading(false);
       });
     return () => {
       active = false;
@@ -427,7 +444,11 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
                   </Link>
                 </>
               ) : (
-                <div className="empty-state">Live match stream is currently unavailable.</div>
+                <div className="empty-state" style={{ padding: "24px 10px" }}>
+                  <p style={{ color: liveError ? "#fca5a5" : undefined, marginBottom: 0 }}>
+                    {liveError || "Live match stream is currently unavailable."}
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -449,8 +470,17 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
 
           {matchesError && <div className="alert alert-error">{matchesError}</div>}
 
-          {displayMatches.length === 0 ? (
-            <div className="empty-state card">No live matches available right now.</div>
+          {matchesLoading && displayMatches.length === 0 ? (
+            <div className="loading-state card">
+              <div className="spinner" />
+              <p>Loading live matches from backend...</p>
+            </div>
+          ) : displayMatches.length === 0 ? (
+            <div className="empty-state card">
+              {matchesError
+                ? "Could not display matches until the backend API responds."
+                : "No live matches available right now."}
+            </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 22 }}>
               {displayMatches.map((m) => (

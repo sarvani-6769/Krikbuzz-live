@@ -1,11 +1,12 @@
 import axios from "axios";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/$/, "");
 
-export const SOCKET_URL =
+export const SOCKET_URL = (
   import.meta.env.VITE_SOCKET_URL ||
   API_BASE_URL ||
-  window.location.origin;
+  window.location.origin
+).trim().replace(/\/$/, "");
 
 export const DEMO_MATCH_ID = "demo";
 

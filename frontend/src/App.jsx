@@ -99,6 +99,7 @@ function AppContent() {
             balls={balls}
             connectionState={connectionState}
             loading={loading}
+            liveError={error}
           />
         }
       />
