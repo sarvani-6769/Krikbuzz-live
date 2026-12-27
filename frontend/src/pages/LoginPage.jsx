@@ -24,7 +24,15 @@ export default function LoginPage() {
       await login(email.trim(), password);
       navigate("/");
     } catch (err) {
-      setError(err?.response?.data?.error || "Login failed. Please check your credentials.");
+      if (err?.response?.data?.error) {
+        setError(err.response.data.error);
+      } else if (!err?.response || err.response.status >= 500) {
+        setError(
+          "Cannot reach the backend server. Please make sure Flask (backend/app.py) is running on port 5000."
+        );
+      } else {
+        setError("Login failed. Please check your credentials.");
+      }
     } finally {
       setSubmitting(false);
     }

@@ -40,7 +40,15 @@ export default function SignupPage() {
       await signup(name.trim(), email.trim(), password, confirmPassword);
       navigate("/");
     } catch (err) {
-      setError(err?.response?.data?.error || "Could not create account.");
+      if (err?.response?.data?.error) {
+        setError(err.response.data.error);
+      } else if (!err?.response || err.response.status >= 500) {
+        setError(
+          "Cannot reach the backend server. Please make sure Flask (backend/app.py) is running on port 5000."
+        );
+      } else {
+        setError("Could not create account.");
+      }
     } finally {
       setSubmitting(false);
     }
