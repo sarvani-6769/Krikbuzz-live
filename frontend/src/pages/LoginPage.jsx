@@ -6,7 +6,6 @@ import {
   Eye,
   EyeOff,
   LogIn,
-  ShieldCheck,
   Target,
   Zap,
 } from "lucide-react";
@@ -25,13 +24,18 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!email.trim() || !password) {
-      setError("Please enter both your email and password.");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Please enter both your email address and password.");
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
       return;
     }
     setSubmitting(true);
     try {
-      const loggedInUser = await login(email.trim(), password);
+      const loggedInUser = await login(trimmedEmail, password);
       if (loggedInUser?.role === "admin") {
         navigate("/admin/dashboard", { replace: true });
       } else {
@@ -147,15 +151,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="alert alert-info" style={{ marginTop: 20, marginBottom: 0, flexDirection: "column", gap: 4 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
-            <ShieldCheck size={15} /> Seeded Demo Accounts
-          </div>
-          <span>Fan: <code>fan@krikbuzz.live</code> / <code>FanPassword123!</code></span>
-          <span>Admin: <code>admin@krikbuzz.live</code> / <code>AdminPassword123!</code></span>
-        </div>
-
-        <p style={{ textAlign: "center", marginTop: 18, marginBottom: 0, fontSize: "0.88rem", color: "var(--text-muted)" }}>
+        <p style={{ textAlign: "center", marginTop: 22, marginBottom: 0, fontSize: "0.88rem", color: "var(--text-muted)" }}>
           New fan?{" "}
           <Link to="/signup" style={{ color: "var(--cyan-bright)", fontWeight: 600 }}>
             Create a free account
