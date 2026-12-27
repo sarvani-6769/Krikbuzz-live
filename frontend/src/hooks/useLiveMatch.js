@@ -67,24 +67,56 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
 
     loadInitial();
 
+    // Start with HTTP long-polling and upgrade to WebSocket (official Socket.IO recommendation).
+    // Putting "websocket" first causes stuck "Connecting" behind Render/proxy servers that
+    // reject direct WebSocket handshakes without an Engine.IO polling session.
     const socket = io(SOCKET_URL, {
-      transports: ["websocket", "polling"],
+      transports: ["polling", "websocket"],
+      upgrade: true,
       reconnection: true,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
       reconnectionAttempts: Infinity,
+      timeout: 20000,
+      withCredentials: false,
     });
 
+    // Safety-net replay poller: only kicks in while Socket.IO is not connected,
+    // so live matches still update smoothly behind strict proxies or during cold starts.
+    let socketConnected = false;
+    const fallbackTimer = setInterval(async () => {
+      if (!active || socketConnected) return;
+      try {
+        const res = await matchApi.get(matchId);
+        if (!active) return;
+        if (res.data && res.data.id) {
+          setMatch(res.data);
+          setError(null);
+          const recent = res.data.recent_balls || [];
+          recent.forEach(mergeBall);
+          setConnectionState("live");
+        }
+      } catch {
+        if (!active || socketConnected) return;
+        setConnectionState("connecting");
+      }
+    }, 3000);
+
     socket.on("connect", () => {
+      socketConnected = true;
       setConnectionState("live");
+      setError(null);
       socket.emit("join_match", { matchId, since: lastSeqRef.current });
     });
 
     socket.on("disconnect", () => {
+      socketConnected = false;
       setConnectionState("offline");
     });
 
     socket.on("connect_error", () => {
-      setConnectionState("connecting");
+      socketConnected = false;
+      setConnectionState((prev) => (prev === "live" ? prev : "connecting"));
     });
 
     socket.on("replay_balls", (payload) => {
@@ -134,6 +166,7 @@ export function useLiveMatch(matchId = DEMO_MATCH_ID) {
 
     return () => {
       active = false;
+      clearInterval(fallbackTimer);
       socket.disconnect();
     };
   }, [matchId]);

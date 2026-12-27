@@ -88,7 +88,13 @@ def create_app(
             ScopedSession.remove()
 
     # Bind Flask-SocketIO (used by React Socket.IO client)
-    socketio.init_app(app, cors_allowed_origins="*")
+    socketio.init_app(
+        app,
+        cors_allowed_origins="*",
+        ping_timeout=60,
+        ping_interval=25,
+        allow_upgrades=True,
+    )
     register_socketio_handlers()
 
     # Bind native WebSocket endpoint: /ws?matchId=:id&since=:seq

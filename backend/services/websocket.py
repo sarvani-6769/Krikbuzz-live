@@ -12,7 +12,13 @@ from models import Ball
 logger = logging.getLogger(__name__)
 
 # Socket.IO instance (bound to Flask app in app.py)
-socketio = SocketIO(async_mode="threading", cors_allowed_origins="*")
+# Explicitly tune ping intervals for cloud reverse proxies (Render / Railway / Vercel)
+socketio = SocketIO(
+    async_mode="threading",
+    cors_allowed_origins="*",
+    ping_timeout=60,
+    ping_interval=25,
+)
 
 _lock = threading.RLock()
 # match_id -> set of subscriber queues
