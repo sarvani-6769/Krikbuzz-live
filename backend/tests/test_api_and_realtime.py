@@ -472,3 +472,41 @@ def test_admin_creation_and_overview_rbac(client):
     assert body["metrics"]["total_admins"] >= 2
     assert all("password_hash" not in u for u in body["users"])
 
+
+def test_cors_and_jwt_error_handlers_and_logout(client):
+    # CORS preflight succeeds for both Vercel production and localhost dev
+    for origin in (
+        "https://krikbuzz-live-xi-pied.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ):
+        opt = client.options(
+            "/api/auth/login",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type,Authorization",
+            },
+        )
+        assert opt.status_code == 200
+        assert opt.headers.get("Access-Control-Allow-Origin") == origin
+        assert "Authorization" in (opt.headers.get("Access-Control-Allow-Headers") or "")
+
+    # Missing JWT -> 401 JSON with 'error' key
+    missing = client.get("/api/auth/me")
+    assert missing.status_code == 401
+    assert "error" in missing.get_json()
+
+    # Invalid JWT -> 401 JSON with 'error' key (NOT 422)
+    invalid = client.get(
+        "/api/auth/me", headers={"Authorization": "Bearer invalid.jwt.token"}
+    )
+    assert invalid.status_code == 401
+    assert "error" in invalid.get_json()
+
+    # Logout endpoint -> 200 ok
+    lo = client.post("/api/auth/logout")
+    assert lo.status_code == 200
+    assert lo.get_json()["status"] == "ok"
+
+

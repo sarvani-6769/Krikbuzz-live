@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -43,13 +44,41 @@ def create_app(
         "cors_allowed_origins": "*",
     }
 
+    # Explicit CORS allowlist for both production (Vercel) and localhost development
+    allowed_origins = list(
+        dict.fromkeys(
+            [
+                "https://krikbuzz-live-xi-pied.vercel.app",
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://localhost:3000",
+                "http://127.0.0.1:3000",
+                *Config.CORS_ORIGINS,
+                re.compile(r"^https://.*\.vercel\.app$"),
+            ]
+        )
+    )
     CORS(
         app,
-        resources={r"/api/*": {"origins": "*"}},
-        supports_credentials=True,
+        resources={r"/api/*": {"origins": allowed_origins}},
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        supports_credentials=False,
     )
 
-    JWTManager(app)
+    jwt = JWTManager(app)
+
+    @jwt.unauthorized_loader
+    def jwt_missing_callback(reason):
+        return jsonify({"error": reason or "Authorization token required."}), 401
+
+    @jwt.invalid_token_loader
+    def jwt_invalid_callback(reason):
+        return jsonify({"error": reason or "Invalid authentication token."}), 401
+
+    @jwt.expired_token_loader
+    def jwt_expired_callback(_jwt_header, _jwt_payload):
+        return jsonify({"error": "Session expired. Please sign in again."}), 401
 
     # Initialize DB & seed demo match + accounts
     db_url = database_url or Config.DATABASE_URL

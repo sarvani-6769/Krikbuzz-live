@@ -122,6 +122,12 @@ def login():
     return jsonify({"token": token, "user": user_dict}), 200
 
 
+@auth_bp.post("/logout")
+def logout():
+    """Stateless JWT logout endpoint; clients clear their stored Bearer token."""
+    return jsonify({"status": "ok", "message": "Logged out successfully."}), 200
+
+
 @auth_bp.get("/me")
 @role_required("fan", "admin")
 def me():

@@ -13,7 +13,7 @@ export const DEMO_MATCH_ID = "demo";
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000,
+  timeout: 30000,
 });
 
 api.interceptors.request.use((config) => {
@@ -27,6 +27,7 @@ api.interceptors.request.use((config) => {
 export const authApi = {
   signup: (payload) => api.post("/api/auth/signup", payload),
   login: (payload) => api.post("/api/auth/login", payload),
+  logout: () => api.post("/api/auth/logout"),
   me: () => api.get("/api/auth/me"),
   updateProfile: (payload) => api.put("/api/auth/profile", payload),
 };

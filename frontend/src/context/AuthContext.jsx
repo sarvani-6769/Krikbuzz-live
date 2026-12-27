@@ -15,12 +15,20 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem("krikbuzz_token") || null);
   const [loading, setLoading] = useState(Boolean(token));
 
-  const logout = useCallback(() => {
+  const clearLocalSession = useCallback(() => {
     localStorage.removeItem("krikbuzz_token");
     localStorage.removeItem("krikbuzz_user");
     setToken(null);
     setUser(null);
   }, []);
+
+  const logout = useCallback(() => {
+    // Best-effort server logout call; always clear client JWT immediately
+    if (localStorage.getItem("krikbuzz_token")) {
+      authApi.logout().catch(() => {});
+    }
+    clearLocalSession();
+  }, [clearLocalSession]);
 
   useEffect(() => {
     if (!token) {
@@ -32,11 +40,18 @@ export function AuthProvider({ children }) {
       .me()
       .then((res) => {
         if (!active) return;
-        setUser(res.data.user);
-        localStorage.setItem("krikbuzz_user", JSON.stringify(res.data.user));
+        if (res.data?.user) {
+          setUser(res.data.user);
+          localStorage.setItem("krikbuzz_user", JSON.stringify(res.data.user));
+        }
       })
-      .catch(() => {
-        if (active) logout();
+      .catch((err) => {
+        if (!active) return;
+        const status = err?.response?.status;
+        // Only wipe session on actual JWT rejection — never on cold-start timeouts/5xx
+        if (status === 401 || status === 403 || status === 422) {
+          clearLocalSession();
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,9 +59,12 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [token, logout]);
+  }, [token, clearLocalSession]);
 
   const saveSession = useCallback((newToken, newUser) => {
+    if (!newToken || !newUser || typeof newUser !== "object") {
+      throw new Error("Invalid authentication response from server.");
+    }
     localStorage.setItem("krikbuzz_token", newToken);
     localStorage.setItem("krikbuzz_user", JSON.stringify(newUser));
     setToken(newToken);
@@ -56,6 +74,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (email, password) => {
       const res = await authApi.login({ email, password });
+      if (!res.data?.token || !res.data?.user) {
+        throw new Error("Invalid response from login server.");
+      }
       saveSession(res.data.token, res.data.user);
       return res.data.user;
     },
@@ -65,6 +86,9 @@ export function AuthProvider({ children }) {
   const signup = useCallback(
     async (name, email, password, confirm_password) => {
       const res = await authApi.signup({ name, email, password, confirm_password });
+      if (!res.data?.token || !res.data?.user) {
+        throw new Error("Invalid response from signup server.");
+      }
       saveSession(res.data.token, res.data.user);
       return res.data.user;
     },
