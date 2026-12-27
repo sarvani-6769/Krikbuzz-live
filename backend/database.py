@@ -43,9 +43,13 @@ def init_engine(database_url: str):
 
     if database_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
-        connect_args["timeout"] = 30
+        connect_args["timeout"] = 10
         if ":memory:" in database_url:
             engine_kwargs["poolclass"] = StaticPool
+        else:
+            engine_kwargs["pool_size"] = 20
+            engine_kwargs["max_overflow"] = 30
+            engine_kwargs["pool_timeout"] = 10
     else:
         # MySQL production tuning + cloud SSL query normalization
         database_url, ssl_args = _normalize_mysql_ssl_url(database_url)
@@ -63,6 +67,8 @@ def init_engine(database_url: str):
             cursor.execute("PRAGMA foreign_keys=ON")
             if ":memory:" not in database_url:
                 cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA synchronous=NORMAL")
+                cursor.execute("PRAGMA busy_timeout=10000")
             cursor.close()
 
     _session_factory = sessionmaker(

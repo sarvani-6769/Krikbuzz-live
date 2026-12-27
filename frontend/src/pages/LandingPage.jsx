@@ -143,7 +143,14 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
     return () => {
       active = false;
     };
-  }, [liveMatch?.last_seq]);
+  }, []);
+
+  // Merge live WebSocket updates into the demo match preview card without refetching /api/matches every ball
+  const displayMatches = matches.length
+    ? matches.map((m) => (liveMatch && m.id === liveMatch.id ? liveMatch : m))
+    : liveMatch
+    ? [liveMatch]
+    : [];
 
   useEffect(() => {
     const onScroll = () => {
@@ -172,8 +179,6 @@ export default function LandingPage({ liveMatch, balls, connectionState, loading
   const dashboardPath = user?.role === "admin" ? "/admin/dashboard" : "/fan/dashboard";
   const latestBalls = (balls?.length ? balls : liveMatch?.recent_balls || []).slice(0, 6);
   const latestComment = latestBalls[0]?.commentary;
-
-  const displayMatches = matches.length ? matches : liveMatch ? [liveMatch] : [];
 
   return (
     <div className="landing-shell">
