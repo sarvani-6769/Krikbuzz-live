@@ -12,9 +12,11 @@ load_dotenv(BASE_DIR.parent / ".env")
 def _build_database_url() -> str:
     explicit = os.getenv("DATABASE_URL", "").strip()
     if explicit:
-        # Normalize postgres/mysql legacy prefixes if provided by hosts
+        # Normalize MySQL driver prefixes for PyMySQL
         if explicit.startswith("mysql://"):
             return explicit.replace("mysql://", "mysql+pymysql://", 1)
+        if explicit.startswith("mysql+mysqlconnector://"):
+            return explicit.replace("mysql+mysqlconnector://", "mysql+pymysql://", 1)
         return explicit
 
     db_user = os.getenv("DB_USER", "").strip()

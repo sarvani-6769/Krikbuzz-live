@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, scoped_session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -8,6 +9,27 @@ Base = declarative_base()
 _engine = None
 _session_factory = None
 ScopedSession = None
+
+
+def _normalize_mysql_ssl_url(database_url: str) -> tuple[str, dict]:
+    """
+    Strip unsupported query args like `ssl-mode=REQUIRED` (from Aiven/TiDB/Railway)
+    and translate them into PyMySQL's `connect_args["ssl"]`.
+    """
+    if not database_url.startswith("mysql+pymysql://"):
+        return database_url, {}
+
+    parsed = urlparse(database_url)
+    params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    extra_connect_args = {}
+
+    ssl_mode = (params.pop("ssl-mode", "") or params.pop("sslmode", "")).strip().upper()
+    if ssl_mode in ("REQUIRED", "VERIFY_CA", "VERIFY_IDENTITY", "TRUE", "1"):
+        extra_connect_args["ssl"] = {"ssl": {}}
+
+    clean_query = urlencode(params)
+    clean_url = urlunparse(parsed._replace(query=clean_query))
+    return clean_url, extra_connect_args
 
 
 def init_engine(database_url: str):
@@ -25,7 +47,9 @@ def init_engine(database_url: str):
         if ":memory:" in database_url:
             engine_kwargs["poolclass"] = StaticPool
     else:
-        # MySQL production tuning
+        # MySQL production tuning + cloud SSL query normalization
+        database_url, ssl_args = _normalize_mysql_ssl_url(database_url)
+        connect_args.update(ssl_args)
         engine_kwargs["pool_recycle"] = 280
         engine_kwargs["pool_size"] = 10
         engine_kwargs["max_overflow"] = 20
