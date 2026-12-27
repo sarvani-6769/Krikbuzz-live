@@ -1,15 +1,18 @@
 :root {
-  --bg-deep: #060b14;
-  --bg-navy: #0b1322;
-  --bg-card: #101b2e;
-  --bg-card-hover: #15243d;
-  --bg-elevated: #172742;
+  --bg-deep: #050a14;
+  --bg-navy: #0a1222;
+  --bg-card: #0e192d;
+  --bg-card-hover: #13223b;
+  --bg-elevated: #162642;
   --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(16, 185, 129, 0.35);
+  --border-strong: rgba(16, 185, 129, 0.38);
 
   --green: #10b981;
   --green-bright: #22c55e;
   --green-soft: rgba(16, 185, 129, 0.14);
+  --cyan: #06b6d4;
+  --cyan-bright: #22d3ee;
+  --cyan-soft: rgba(6, 182, 212, 0.14);
   --red: #ef4444;
   --red-soft: rgba(239, 68, 68, 0.15);
   --amber: #f59e0b;
@@ -26,7 +29,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.38);
   --nav-height: 66px;
 }
 
@@ -1870,5 +1873,257 @@ button, input, select, textarea {
   }
   .landing-nav-actions .btn-ghost {
     display: none;
+  }
+}
+
+/* ==========================================================
+   PROJECT-SPECIFIC UPGRADES: Split Auth, Over Progress,
+   Leaderboard Podium, AI Analyst & Chat Avatars
+   ========================================================== */
+.auth-split {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  max-width: 980px;
+  margin: 26px auto;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(10, 18, 34, 0.95);
+  box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.78);
+}
+
+.auth-visual {
+  position: relative;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-image: url("/hero-stadium.jpg");
+  background-size: cover;
+  background-position: center;
+  min-height: 500px;
+}
+
+.auth-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 10, 20, 0.78) 0%, rgba(5, 10, 20, 0.56) 45%, rgba(5, 10, 20, 0.94) 100%),
+    radial-gradient(circle at top left, rgba(6, 182, 212, 0.28), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.26), transparent 55%);
+}
+
+.auth-visual > * {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.auth-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: #e2e8f0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(5, 10, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.auth-form-panel {
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+
+.password-toggle:hover {
+  color: var(--cyan-bright);
+}
+
+/* Over progress tracker */
+.over-tracker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.over-slot {
+  width: 28px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: all 0.25s ease;
+}
+
+.over-slot.filled {
+  background: linear-gradient(90deg, var(--green), var(--cyan-bright));
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+}
+
+.countdown-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.09);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  margin-bottom: 18px;
+}
+
+.countdown-num {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--cyan-bright);
+  line-height: 1;
+}
+
+/* Leaderboard podium */
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+  align-items: end;
+}
+
+.podium-card {
+  position: relative;
+  text-align: center;
+  padding: 24px 16px 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(16, 27, 46, 0.96) 0%, rgba(9, 15, 28, 0.98) 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.podium-card.first {
+  padding-top: 32px;
+  border-color: rgba(245, 158, 11, 0.5);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, rgba(10, 18, 34, 0.98) 60%);
+}
+
+.podium-card.second {
+  border-color: rgba(203, 213, 225, 0.35);
+}
+
+.podium-card.third {
+  border-color: rgba(217, 119, 6, 0.38);
+}
+
+.podium-points {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--green-bright);
+  margin-top: 6px;
+}
+
+/* Chat avatar row */
+.chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.chat-row.mine {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--cyan-bright);
+  border: 1px solid rgba(6, 182, 212, 0.32);
+}
+
+.chat-row.mine .chat-avatar {
+  background: var(--green-soft);
+  color: var(--green-bright);
+  border-color: rgba(16, 185, 129, 0.38);
+}
+
+/* AI analyst layout */
+.ai-grid {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.ai-context-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  font-size: 0.85rem;
+}
+
+.ai-context-stat:last-child {
+  border-bottom: none;
+}
+
+/* Cyan accent cards */
+.accent-top-green { border-top: 2px solid var(--green-bright); }
+.accent-top-cyan  { border-top: 2px solid var(--cyan-bright); }
+.accent-top-amber { border-top: 2px solid var(--amber); }
+.accent-top-purple{ border-top: 2px solid var(--purple); }
+
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: 1fr;
+  }
+  .auth-visual {
+    min-height: 230px;
+    padding: 26px 22px;
+  }
+  .auth-form-panel {
+    padding: 28px 22px;
+  }
+  .podium-grid {
+    grid-template-columns: 1fr;
+  }
+  .ai-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -102,13 +102,17 @@ export default function ChatPage({ messages, setMessages }) {
           ) : (
             messages.map((m) => {
               const mine = user && String(user.id) === String(m.user_id);
+              const initial = (m.user || "F").slice(0, 1).toUpperCase();
               return (
-                <div key={m.id} className={`chat-bubble${mine ? " mine" : ""}`}>
-                  <div className="chat-meta">
-                    <span className="chat-author">{m.user}</span>
-                    <span>{formatTime(m.created_at || m.timestamp)}</span>
+                <div key={m.id} className={`chat-row${mine ? " mine" : ""}`}>
+                  <div className="chat-avatar" aria-hidden="true">{initial}</div>
+                  <div className={`chat-bubble${mine ? " mine" : ""}`}>
+                    <div className="chat-meta">
+                      <span className="chat-author">{m.user}</span>
+                      <span>{formatTime(m.created_at || m.timestamp)}</span>
+                    </div>
+                    <div>{m.text || m.message}</div>
                   </div>
-                  <div>{m.text || m.message}</div>
                 </div>
               );
             })
@@ -119,21 +123,27 @@ export default function ChatPage({ messages, setMessages }) {
         {error && <div className="alert alert-error" style={{ marginBottom: 10 }}>{error}</div>}
 
         {user ? (
-          <form className="chat-form" onSubmit={handleSend}>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="React to the latest ball..."
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              maxLength={500}
-              disabled={sending}
-            />
-            <button type="submit" className="btn btn-primary" disabled={sending || !text.trim()}>
-              <Send size={15} />
-              {sending ? "Sending" : "Send"}
-            </button>
-          </form>
+          <div>
+            <form className="chat-form" onSubmit={handleSend}>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="React to the latest ball..."
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                maxLength={500}
+                disabled={sending}
+              />
+              <button type="submit" className="btn btn-primary" disabled={sending || !text.trim()}>
+                <Send size={15} />
+                {sending ? "Sending" : "Send"}
+              </button>
+            </form>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.73rem", color: "var(--text-muted)", marginTop: 6 }}>
+              <span>Rate limit: 5 messages / 10 seconds • Abusive text returns HTTP 422</span>
+              <span>{text.length}/500</span>
+            </div>
+          </div>
         ) : (
           <div className="alert alert-info" style={{ marginBottom: 0, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
             <span>Sign in to send messages in the live fan chat.</span>

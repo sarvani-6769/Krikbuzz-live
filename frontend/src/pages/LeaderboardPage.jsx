@@ -46,6 +46,36 @@ export default function LeaderboardPage({ liveLeaderboard }) {
         </button>
       </div>
 
+      {rows.length > 0 && (
+        <div className="podium-grid" aria-label="Top ranked fans">
+          {rows.slice(0, 3).map((row) => {
+            const cls =
+              row.rank === 1 ? "first" : row.rank === 2 ? "second" : "third";
+            const medalClass =
+              row.rank === 1
+                ? "rank-badge rank-1"
+                : row.rank === 2
+                ? "rank-badge rank-2"
+                : "rank-badge rank-3";
+            const isMe = user && String(user.id) === String(row.user_id);
+            return (
+              <div key={row.user_id} className={`podium-card ${cls}`}>
+                <span className={medalClass} style={{ width: 36, height: 36, fontSize: "1rem", marginBottom: 10 }}>
+                  {row.rank}
+                </span>
+                <div className="font-display" style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+                  {row.name} {isMe && <span className="role-badge">You</span>}
+                </div>
+                <div className="podium-points">{row.total_points} pts</div>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>
+                  {row.correct_predictions} exact prediction{row.correct_predictions === 1 ? "" : "s"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <section className="card">
         {error && <div className="alert alert-error">{error}</div>}
         {loading && rows.length === 0 ? (

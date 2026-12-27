@@ -228,7 +228,7 @@ export default function AdminDashboard({ liveMatch, refreshMatch }) {
           marginBottom: 20,
         }}
       >
-        <div className="card">
+        <div className="card accent-top-green">
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: "0.82rem" }}>
             <Users size={15} color="var(--green-bright)" /> Total Users
           </div>
@@ -240,9 +240,9 @@ export default function AdminDashboard({ liveMatch, refreshMatch }) {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card accent-top-cyan">
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: "0.82rem" }}>
-            <Activity size={15} color="var(--blue)" /> Deliveries Stored
+            <Activity size={15} color="var(--cyan-bright)" /> Deliveries Stored
           </div>
           <div className="font-display" style={{ fontSize: "2rem", fontWeight: 700, marginTop: 6 }}>
             {metrics.total_balls ?? "—"}
@@ -250,7 +250,7 @@ export default function AdminDashboard({ liveMatch, refreshMatch }) {
           <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>Persisted in DB</div>
         </div>
 
-        <div className="card">
+        <div className="card accent-top-amber">
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: "0.82rem" }}>
             <Target size={15} color="var(--amber)" /> Predictions
           </div>
@@ -262,7 +262,7 @@ export default function AdminDashboard({ liveMatch, refreshMatch }) {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card accent-top-purple">
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", fontSize: "0.82rem" }}>
             <MessageSquare size={15} color="var(--purple)" /> Fan Chat Messages
           </div>

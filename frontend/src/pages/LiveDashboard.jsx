@@ -173,8 +173,8 @@ export default function LiveDashboard({ match, balls, loading, error, refreshMat
 
         <div className="score-stats-strip">
           <div className="stat-pills">
-            <span className="stat-pill">
-              CRR <strong>{Number(match.run_rate || 0).toFixed(2)}</strong>
+            <span className="stat-pill" style={{ borderColor: "rgba(6,182,212,0.35)" }}>
+              CRR <strong style={{ color: "var(--cyan-bright)" }}>{Number(match.run_rate || 0).toFixed(2)}</strong>
             </span>
             <span className="stat-pill">
               Extras <strong>{match.extras ?? 0}</strong> ({match.wides ?? 0} Wd, {match.no_balls ?? 0} Nb)
@@ -189,6 +189,19 @@ export default function LiveDashboard({ match, balls, loading, error, refreshMat
                 {Number(match.required_run_rate || 0).toFixed(2)})
               </span>
             )}
+          </div>
+
+          <div className="over-tracker" aria-label="Current over progress">
+            <span className="recent-label" style={{ marginRight: 2 }}>Over</span>
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <span
+                key={idx}
+                className={`over-slot${idx < (match.legal_balls % 6) ? " filled" : ""}`}
+              />
+            ))}
+            <span style={{ fontSize: "0.75rem", color: "var(--cyan-bright)", fontWeight: 700, marginLeft: 4 }}>
+              {match.legal_balls % 6}/6
+            </span>
           </div>
 
           <div className="recent-balls">

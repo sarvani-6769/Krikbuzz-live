@@ -135,6 +135,39 @@ export default function PredictionsPage({ match }) {
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
+              {match && (
+                <div className="countdown-box">
+                  <div>
+                    <div style={{ fontSize: "0.74rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--cyan-bright)" }}>
+                      Lock Countdown • Next Open Over {nextOpenOver}
+                    </div>
+                    <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginTop: 3 }}>
+                      Locks automatically when the first ball of Over {nextOpenOver} is bowled.
+                    </div>
+                    <div className="over-tracker" style={{ marginTop: 10 }}>
+                      {[0, 1, 2, 3, 4, 5].map((idx) => (
+                        <span
+                          key={idx}
+                          className={`over-slot${idx < (match.legal_balls % 6) ? " filled" : ""}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div className="countdown-num">
+                      {nextOpenOver === Math.floor(match.legal_balls / 6) + 1
+                        ? "OPEN NOW"
+                        : `${Math.max(1, 6 - (match.legal_balls % 6))} balls`}
+                    </div>
+                    <div style={{ fontSize: "0.74rem", color: "var(--text-muted)", marginTop: 2 }}>
+                      {nextOpenOver === Math.floor(match.legal_balls / 6) + 1
+                        ? "Between overs"
+                        : "left in current over"}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="form-group">
                 <label className="form-label" htmlFor="over-select">
                   Select Upcoming Open Over (Innings {currentInnings})
