@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Shield,
   Target,
   Trophy,
   X,
@@ -24,6 +25,9 @@ export default function Navbar({ connectionState }) {
     { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
     { to: "/chat", label: "Fan Chat", icon: MessageSquare },
     { to: "/ask", label: "Match AI", icon: Bot },
+    ...(user?.role === "admin"
+      ? [{ to: "/admin", label: "Admin", icon: Shield }]
+      : []),
   ];
 
   const handleLogout = () => {

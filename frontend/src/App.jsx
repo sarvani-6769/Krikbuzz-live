@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import { AuthProvider } from "./context/AuthContext";
 import { useLiveMatch } from "./hooks/useLiveMatch";
+import AdminDashboard from "./pages/AdminDashboard";
 import AskAIPage from "./pages/AskAIPage";
 import ChatPage from "./pages/ChatPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
@@ -53,6 +54,10 @@ function AppContent() {
             element={<ChatPage messages={chatMessages} setMessages={setChatMessages} />}
           />
           <Route path="/ask" element={<AskAIPage match={match} />} />
+          <Route
+            path="/admin"
+            element={<AdminDashboard liveMatch={match} refreshMatch={refreshMatch} />}
+          />
         </Routes>
       </main>
       <footer className="footer">

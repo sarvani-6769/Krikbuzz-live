@@ -59,4 +59,8 @@ export const aiApi = {
     api.post(`/api/matches/${matchId}/ask`, { question }),
 };
 
+export const adminApi = {
+  overview: () => api.get("/api/admin/overview"),
+};
+
 export default api;

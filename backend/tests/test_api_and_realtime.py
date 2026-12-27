@@ -23,6 +23,7 @@ from seed import (
     DEMO_ADMIN_PASSWORD,
     DEMO_FAN_EMAIL,
     DEMO_FAN_PASSWORD,
+    create_or_update_admin,
     seed_database,
 )
 from services.scoring import calculate_points
@@ -428,3 +429,46 @@ def test_native_websocket_live_and_replay_zero_duplicates(test_app):
     finally:
         ws_full.close()
         ws_replay.close()
+
+
+def test_admin_creation_and_overview_rbac(client):
+    # Create a custom admin via seed helper
+    admin_user, created = create_or_update_admin(
+        name="Custom Admin",
+        email="custom.admin@example.com",
+        password="StrongAdminPassword!9",
+    )
+    assert created is True
+    assert admin_user["role"] == "admin"
+
+    # Confirm password is securely hashed (not plaintext)
+    with session_scope() as session:
+        row = session.get(User, int(admin_user["id"]))
+        assert row.password_hash != "StrongAdminPassword!9"
+        assert row.password_hash.startswith(("scrypt:", "pbkdf2:"))
+
+    # Unauthenticated -> 401
+    assert client.get("/api/admin/overview").status_code == 401
+
+    # Fan -> 403
+    fan_token, _ = _login(client, DEMO_FAN_EMAIL, DEMO_FAN_PASSWORD)
+    assert (
+        client.get(
+            "/api/admin/overview", headers={"Authorization": f"Bearer {fan_token}"}
+        ).status_code
+        == 403
+    )
+
+    # Admin login -> 200 on /api/admin/overview and /simulate, no password hashes leaked
+    admin_token, logged = _login(
+        client, "custom.admin@example.com", "StrongAdminPassword!9"
+    )
+    assert logged["role"] == "admin"
+    ov = client.get(
+        "/api/admin/overview", headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert ov.status_code == 200
+    body = ov.get_json()
+    assert body["metrics"]["total_admins"] >= 2
+    assert all("password_hash" not in u for u in body["users"])
+

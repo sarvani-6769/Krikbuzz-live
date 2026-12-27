@@ -9,6 +9,7 @@ from flask_sock import Sock
 
 from config import Config
 from database import ScopedSession, init_engine
+from routes.admin import admin_bp
 from routes.ai import ai_bp
 from routes.auth import auth_bp
 from routes.chat import chat_bp
@@ -57,6 +58,7 @@ def create_app(
 
     # Register blueprints
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(matches_bp)
     app.register_blueprint(predictions_bp)
     app.register_blueprint(chat_bp)
